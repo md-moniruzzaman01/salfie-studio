@@ -168,6 +168,6 @@ export function dateParts(iso: string): DateParts {
 /** Every day of the studio season, Nov 27 to Dec 20. */
 export function studioSeasonDates(): string[] {
   const out: string[] = [];
-  for (let t = Date.UTC(2026, 10, 27); t <= Date.UTC(2026, 11, 20); t += 86_400_000) out.push(new Date(t).toISOString().slice(0, 10));
+  for (let t = Date.UTC(2026, 10, 27); t <= Date.UTC(2026, 11, 29); t += 86_400_000) out.push(new Date(t).toISOString().slice(0, 10));
   return out;
 }
