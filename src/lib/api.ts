@@ -131,19 +131,21 @@ export async function getAvailability(experience: ExperienceId): Promise<DayAvai
   return parsed.data.data.days.map((d) => {
     const slots = d.slots ?? [];
     // Date-only events: remaining is a number. Slot-mode events: check slots.
+    // A slot holding one private group has no shared seats left (remaining 0)
+    // but can still take another private group (privateAvailable true).
+    const privateOpen = (s: (typeof slots)[number]) =>
+      s.privateAvailable ?? s.remaining > 0;
     const available =
       d.remaining !== null
         ? d.remaining > 0
-        : slots.some((s) => s.remaining > 0);
+        : slots.some((s) => s.remaining > 0 || privateOpen(s));
     return {
       date: d.date,
       available,
       // Only timed (slot-mode) events return open start times.
       times: slots.filter((s) => s.remaining > 0).map((s) => s.startTime),
-      // Professional / BYO need the whole hour to themselves.
-      privateTimes: slots
-        .filter((s) => s.remaining > 0 && s.privateAvailable !== false)
-        .map((s) => s.startTime),
+      // Professional / BYO: hours with room for another private group.
+      privateTimes: slots.filter(privateOpen).map((s) => s.startTime),
     };
   });
 }
