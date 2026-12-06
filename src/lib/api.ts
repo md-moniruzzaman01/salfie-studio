@@ -131,8 +131,9 @@ export async function getAvailability(experience: ExperienceId): Promise<DayAvai
   return parsed.data.data.days.map((d) => {
     const slots = d.slots ?? [];
     // Date-only events: remaining is a number. Slot-mode events: check slots.
-    // A slot holding one private group has no shared seats left (remaining 0)
-    // but can still take another private group (privateAvailable true).
+    // Shared seats (remaining) and private groups (privateAvailable) are
+    // separate pools on the backend: a private group doesn't use up shared
+    // seats, and shared guests don't block a private group.
     const privateOpen = (s: (typeof slots)[number]) =>
       s.privateAvailable ?? s.remaining > 0;
     const available =
@@ -235,6 +236,31 @@ const bookingResponseSchema = z.object({
     .optional()
     .nullable(),
 });
+
+/**
+ * Whether Square has confirmed payment for a booking (the backend flips it to
+ * PAID from the Square webhook). Returns "unknown" when the check itself fails
+ * (network, server error, no API configured) so the UI never claims a payment
+ * state it could not verify.
+ */
+export type PaymentState = "paid" | "unpaid" | "not-found" | "unknown";
+
+export async function getPaymentState(bookingId: string): Promise<PaymentState> {
+  if (MOCK_MODE || !/^\d+$/.test(bookingId)) return "unknown";
+  try {
+    const res = await fetch(`${BASE_URL}/api/bookable-events/public/bookings/${bookingId}/payment-status`, {
+      headers: { Accept: "application/json" },
+      cache: "no-store",
+      signal: AbortSignal.timeout(GET_TIMEOUT_MS),
+    });
+    if (res.status === 404) return "not-found";
+    if (!res.ok) return "unknown";
+    const json = (await res.json()) as { data?: { paid?: boolean } };
+    return json.data?.paid ? "paid" : "unpaid";
+  } catch {
+    return "unknown";
+  }
+}
 
 export async function createBooking(payload: BookingRequest): Promise<BookingResult> {
   if (MOCK_MODE) {

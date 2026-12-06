@@ -5,6 +5,8 @@ import { StripeMask } from "@/components/luxe/stripe";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { BRAND } from "@/lib/content";
+import { Suspense } from "react";
+import { PaymentStatus, PaymentStatusFallback } from "./payment-status";
 
 export const metadata: Metadata = {
   title: "You're booked",
@@ -22,15 +24,10 @@ export default function PaymentSuccessPage() {
       <main id="main" className="bg-soft">
         <StripeMask height={14} />
         <div className="mx-auto flex max-w-[860px] flex-col items-start gap-8 px-6 py-[clamp(72px,12vw,160px)] sm:px-10">
-          <p className="eyebrow m-0 text-crimson">Payment received</p>
-          <h1 className="m-0 font-heavy text-[clamp(40px,9vw,104px)] uppercase leading-[0.95] tracking-[-0.015em]">
-            See you
-            <br />
-            <span className="font-script text-[1.1em] normal-case leading-[0.95] tracking-normal text-evergreen">on set.</span>
-          </h1>
-          <p className="m-0 max-w-[44ch] text-[clamp(18px,1.8vw,22px)] leading-relaxed text-bark">
-            Your confirmation and receipt are on their way to your inbox. We cannot wait to see you.
-          </p>
+          {/* Reads ?booking= on the client so the rest of the page stays statically prerendered. */}
+          <Suspense fallback={<PaymentStatusFallback />}>
+            <PaymentStatus />
+          </Suspense>
 
           <dl className="m-0 grid w-full border-y border-line2 sm:grid-cols-2">
             <div className="flex flex-col gap-1 py-6 sm:pr-8">
